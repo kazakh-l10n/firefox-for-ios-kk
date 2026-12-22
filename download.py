@@ -1,4 +1,4 @@
-"""Download Firefox for iOS Kazakh resources and their matching English source files."""
+"""Download Firefox for iOS Kazakh resources from Pontoon."""
 
 import argparse
 from collections import Counter
@@ -125,7 +125,12 @@ def main():
     parser.add_argument("resources", nargs="*", metavar="RESOURCE",
                         help="Pontoon paths. Defaults to every Firefox for iOS Kazakh resource.")
     parser.add_argument("--list", action="store_true", help="List resources and pending counts.")
-    parser.add_argument("--no-source", action="store_true", help="Download Kazakh files only.")
+    language = parser.add_mutually_exclusive_group()
+    language.add_argument("--source-only", action="store_true",
+                          help="Download only the upstream English reference into ignored source/.")
+    language.add_argument("--no-source", action="store_false", dest="source_only",
+                          help="Download Kazakh files only (the default).")
+    parser.set_defaults(source_only=False)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--refresh", action="store_true", help="Replace existing local copies.")
     mode.add_argument("--sync", action="store_true",
@@ -133,6 +138,8 @@ def main():
     args = parser.parse_args()
     if args.sync and args.list:
         parser.error("--sync cannot be used with --list.")
+    if args.source_only and args.list:
+        parser.error("--source-only cannot be used with --list.")
 
     available = catalog()
     paths = sorted({resource_path(value) for value in args.resources} if args.resources else available)
@@ -148,6 +155,12 @@ def main():
         return 0
 
     update = args.refresh or args.sync
+    if args.source_only:
+        source_paths = [path for path in paths if update or not (ROOT / "source" / path).is_file()]
+        sources = download_source(source_paths, sync=args.sync)
+        report("source", paths, sources, args)
+        return int("failed" in sources.values())
+
     to_download = [path for path in paths if update or not (ROOT / "translation" / path).is_file()]
     translations = {}
     with ThreadPoolExecutor(max_workers=6) as pool:
@@ -160,12 +173,7 @@ def main():
                 print(f"Kazakh download failed for {path}: {error}", file=sys.stderr)
     report("translation", paths, translations, args)
 
-    sources = {}
-    if not args.no_source:
-        source_paths = [path for path in paths if update or not (ROOT / "source" / path).is_file()]
-        sources = download_source(source_paths, sync=args.sync)
-        report("source", paths, sources, args)
-    return int("failed" in translations.values() or "failed" in sources.values())
+    return int("failed" in translations.values())
 
 
 if __name__ == "__main__":

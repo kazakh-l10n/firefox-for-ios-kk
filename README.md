@@ -1,25 +1,27 @@
 # Firefox for iOS Kazakh translation review
 
-`translation/` holds the Kazakh resource files exported by Pontoon for Firefox for iOS (`kk/firefox-for-ios`). `source/` holds matching English files from Mozilla’s `firefoxios-l10n` repository (`en-US/` on the `main` branch). Each directory preserves the Pontoon resource paths.
+`translation/` holds the Kazakh resources exported by Pontoon for Firefox for iOS (`kk/firefox-for-ios`). Each XLIFF export includes English `<source>` text and translator `<note>` elements alongside the Kazakh translations.
 
 ## Sync from Pontoon
 
 Run from this directory with Python 3.10 or later. Downloads are public. Install the dependencies for uploads with `python -m pip install -r requirements.txt`.
 
 ```powershell
-git status --short -- source translation
+git status --short -- translation/
 python download.py --sync
-git diff --stat -- source translation
+git diff --stat -- translation/
 ```
 
-Preserve local work before syncing because changed downloads replace local copies. `--sync` fetches every resource listed for Kazakh Firefox for iOS and its matching English source. It leaves byte-identical files untouched and reports obsolete files without deleting them. Check for failed downloads before committing the sync as the baseline for the next review.
+Preserve local work before syncing because changed downloads replace local copies. `--sync` fetches every resource listed for Kazakh Firefox for iOS. It leaves byte-identical files untouched and reports obsolete files without deleting them. Check for failed downloads before committing the sync as the baseline for the next review.
 
-Pass a resource path to sync just that file, or use `--no-source` to refresh only the Kazakh tree. Running `python download.py` without a mode fills in missing files.
+Pass a resource path to sync just that file. Running `python download.py` without a mode fills in missing Kazakh files.
+
+To check whether Mozilla’s English repository has entries absent from the Pontoon export, run `python download.py --source-only --refresh`. It downloads the current `en-US/` resources into the Git-ignored `source/` directory and leaves local translations in place.
 
 ## Review new and changed messages
 
-1. Compare corresponding paths, `<file original="...">` sections, and `<trans-unit id="...">` entries in `source/` and `translation/`. Check the whole scope under review, since an English key can be missing or untranslated even if the file did not change in the latest sync.
-2. Translate each English entry that has no Kazakh `<target>` (or an empty one). Keep the matching `<note>` translator comments and source order. Review entries whose English `<source>` wording changed, and use Git history to check any reviewed wording that the sync replaced.
+1. Read the embedded English `<source>` and `<note>` in every `<trans-unit>` under review. Compare the same relative resource path, `<file original="...">` and `<trans-unit id="...">` against the previous Git version. For an optional upstream coverage check, compare those same keys against a fresh English download.
+2. Translate each entry whose Kazakh `<target>` is absent or empty. Keep translator notes and source order. Review changes in English meaning and use Git history to check any reviewed wording that the sync replaced. Flag upstream entries absent from the Pontoon export and confirm they belong to the current resource before adding them.
 3. Follow the Kazakh style guide, glossary, and batch workflow in [AGENTS.md](AGENTS.md). Check the edited files for valid XML, matching keys, and preserved placeholders. Run `git diff --check -- translation/`.
 4. Commit the reviewed Kazakh changes separately from the sync. Use that review commit or the affected resource paths when uploading.
 
